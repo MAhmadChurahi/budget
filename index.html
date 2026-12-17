@@ -6,6 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Personal Budgeting">
 <meta name="theme-color" content="#d6ebff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Personal Budgeting</title>
 <meta name="claude:search" content="A simple phone budgeting app in Pakistani rupees. You log expenses and income with amount, category, note, date and time, edit or delete any entry, and see the month's income, spending, balance, budget bar and spending by category. Clean white and light blue layout, like a personal finance or money-diary app for the iPhone home screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -358,5 +361,6 @@ $('bform').addEventListener('submit',e=>{e.preventDefault();const v=amt($('budge
 })();
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
