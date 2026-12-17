@@ -16,6 +16,7 @@
 <style>
 :root,:root[data-theme]{color-scheme:light;--bg:#ffffff;--ink:#0d2b4a;--mute:#56708c;--plane:#eef6ff;--line:#d9e8f7;--acc:#2f8fe8;--hero:#d6ebff;--soft:#3d5f80;--track:#b8d8f7;--bad:#c42b1c;--good:#1b7f4b}
 *{box-sizing:border-box;min-width:0}
+html{overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -83,6 +84,9 @@ header{background:var(--hero);padding-top:calc(env(safe-area-inset-top) + 14px);
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .fld{height:48px;border:1.5px solid var(--track);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;line-height:46px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+input::-webkit-calendar-picker-indicator{margin:0}
 .save{margin-top:12px;width:100%;height:56px;border:0;background:var(--acc);color:#fff;border-radius:12px;font-size:18px;font-weight:800}
 .save:active{transform:scale(.99)}
 .err{color:var(--bad);font-size:14px;min-height:1.3em;margin-top:6px}

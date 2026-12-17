@@ -1,5 +1,5 @@
 // Personal Budgeting offline support. Change VERSION whenever you upload a new index.html.
-const VERSION = 'pb-v1';
+const VERSION = 'pb-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
