@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Personal Budgeting">
+<meta name="theme-color" content="#d6ebff">
+<title>Personal Budgeting</title>
+<meta name="claude:search" content="A simple phone budgeting app in Pakistani rupees. You log expenses and income with amount, category, note, date and time, edit or delete any entry, and see the month's income, spending, balance, budget bar and spending by category. Clean white and light blue layout, like a personal finance or money-diary app for the iPhone home screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:light;--bg:#ffffff;--ink:#0d2b4a;--mute:#56708c;--plane:#eef6ff;--line:#d9e8f7;--acc:#2f8fe8;--hero:#d6ebff;--soft:#3d5f80;--track:#b8d8f7;--bad:#c42b1c;--good:#1b7f4b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--hero);padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.01em;line-height:1.2}
+.brand i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--acc);margin-right:8px}
+.mon{display:flex;align-items:center;flex:none}
+.mon button{background:none;border:0;width:40px;height:44px;font-size:22px;color:var(--ink)}
+.mon span{font-weight:600;min-width:6.2em;text-align:center;font-size:15px}
+.big{margin:18px 0 2px;font-size:clamp(40px,12vw,56px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.big small{font-size:.42em;font-weight:600;margin-right:6px;color:var(--soft)}
+.sub{color:var(--soft);font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.stats div{background:#fff;border-radius:12px;padding:10px 12px}
+.stats b{display:block;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.stats span{font-size:13px;color:var(--soft)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.budget{margin-top:16px}
+.bar{height:12px;background:var(--track);border-radius:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--acc);transition:width .4s}
+.bar.over i{background:#e5533f}
+.bl{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:6px;gap:8px}
+.bl button{background:none;border:0;color:#1565c0;font-size:13px;padding:6px 0;font-weight:600}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="brand"><i></i>Personal Budgeting</div>
+   <div class="mon"><button id="prev" aria-label="Previous month">‹</button><span id="monLabel"></span><button id="next" aria-label="Next month">›</button></div>
+  </div>
+  <div class="big" id="total"><small>Rs</small>0</div>
+  <div class="sub" id="totalSub">spent this month</div>
+  <div class="stats">
+   <div><b id="sInc">0</b><span>Income</span></div>
+   <div><b id="sBal">0</b><span>Balance</span></div>
+   <div><b id="sToday">0</b><span>Spent today</span></div>
+  </div>
+  <div class="budget">
+   <div class="bar" id="bar"><i id="barFill" style="width:0"></i></div>
+   <div class="bl"><span id="budgetText">No monthly budget set</span><button id="editBudget">Set budget</button></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.add{background:var(--plane);padding:18px 0 20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid var(--track);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{height:42px;border:0;background:none;border-radius:9px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.amt{display:flex;align-items:center;background:var(--bg);border:2px solid var(--track);border-radius:12px;height:64px;padding:0 14px}
+.amt span{font-weight:700;color:var(--mute);margin-right:8px}
+.amt input{flex:1;border:0;background:none;font-size:30px;font-weight:800;outline:none;width:100%}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cats button{border:1.5px solid var(--track);border-radius:20px;background:var(--bg);padding:0 12px;height:40px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px}
+.cats button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.fld{height:48px;border:1.5px solid var(--track);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.save{margin-top:12px;width:100%;height:56px;border:0;background:var(--acc);color:#fff;border-radius:12px;font-size:18px;font-weight:800}
+.save:active{transform:scale(.99)}
+.err{color:var(--bad);font-size:14px;min-height:1.3em;margin-top:6px}
+</style>
+<section class="add">
+ <form class="wrap" id="form" autocomplete="off">
+  <div class="seg" role="group" aria-label="Entry type"><button type="button" data-t="expense" aria-pressed="true">Expense</button><button type="button" data-t="income" aria-pressed="false">Income</button></div>
+  <label class="amt"><span>Rs</span><input id="amount" type="text" inputmode="decimal" placeholder="0" aria-label="Amount in rupees"></label>
+  <div class="cats" id="cats" role="group" aria-label="Category"></div>
+  <input class="fld" id="note" type="text" placeholder="Note (optional)" maxlength="60" aria-label="Note">
+  <div class="row">
+   <input class="fld" id="date" type="date" aria-label="Date">
+   <input class="fld" id="time" type="time" aria-label="Time">
+  </div>
+  <button class="save" id="saveBtn" type="submit">Save expense</button>
+  <div class="err" id="err" role="status"></div>
+ </form>
+</section>
+
+<style>
+.sec{padding:22px 0 4px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 12px}
+.sh h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.sh span{font-weight:700;color:var(--mute)}
+.brk{display:grid;gap:10px}
+.bk{display:grid;grid-template-columns:7em minmax(0,1fr) 6.5em;align-items:center;gap:10px;font-size:15px}
+.bk .t{height:22px;background:var(--plane);border-radius:6px;overflow:hidden}
+.bk .t i{display:block;height:100%}
+.bk b{text-align:right;font-weight:700}
+.empty{color:var(--mute);padding:8px 0 16px}
+.day{margin-top:18px}
+.dh{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);border-bottom:2px solid var(--track);padding-bottom:6px;font-weight:600}
+.it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it .ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#0d2b4a;font-size:15px}
+.it .tx{flex:1}
+.it .tx b{display:block;font-weight:600}
+.it .tx span{font-size:14px;color:var(--mute)}
+.it .am{font-weight:700;white-space:nowrap}
+.it .ed{background:none;border:0;min-width:44px;height:44px;color:#1565c0;font-size:14px;font-weight:700;flex:none;padding:0 4px}
+.endline{border:0;border-top:2px solid var(--track);margin:28px 0 calc(env(safe-area-inset-bottom) + 28px)}
+</style>
+<section class="sec">
+ <div class="wrap">
+  <div class="sh"><h2>Where it went</h2></div>
+  <div class="brk" id="brk"></div>
+ </div>
+</section>
+
+<section class="sec">
+ <div class="wrap">
+  <div class="sh"><h2>Income</h2><span id="incTot">Rs 0</span></div>
+  <div id="incList"></div>
+ </div>
+</section>
+
+<section class="sec">
+ <div class="wrap">
+  <div class="sh"><h2>Expenses</h2><span id="expTot">Rs 0</span></div>
+  <div id="list"></div>
+  <hr class="endline">
+ </div>
+</section>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translate(-50%,160%);background:var(--ink);color:#fff;border-radius:12px;padding:0 8px 0 16px;display:flex;align-items:center;gap:10px;min-height:52px;max-width:calc(100% - 32px);transition:transform .25s;z-index:20}
+.toast.on{transform:translate(-50%,0)}
+.toast button{background:none;border:0;color:#9fd0ff;font-weight:800;min-height:44px;padding:0 10px}
+.modal{position:fixed;inset:0;background:rgba(13,43,74,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow-y:auto}
+.sheet h3{margin:0 0 12px;font-size:20px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btns button{height:50px;border:1.5px solid var(--track);border-radius:10px;background:var(--bg);font-weight:700}
+.btns .p{background:var(--acc);border-color:var(--acc);color:#fff}
+.delb{width:100%;margin-top:8px;height:48px;border:0;background:none;color:var(--bad);font-weight:700}
+</style>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<div class="modal" id="modal">
+ <form class="sheet" id="bform">
+  <h3>Monthly budget</h3>
+  <input class="fld" id="budgetIn" type="text" inputmode="numeric" placeholder="e.g. 60000" aria-label="Monthly budget in rupees">
+  <div class="btns"><button type="button" id="bCancel">Cancel</button><button class="p" type="submit">Save</button></div>
+ </form>
+</div>
+
+<div class="modal" id="emodal">
+ <form class="sheet" id="eform" autocomplete="off">
+  <h3 id="eTitle">Edit entry</h3>
+  <label class="amt"><span>Rs</span><input id="eAmount" type="text" inputmode="decimal" aria-label="Amount in rupees"></label>
+  <div class="cats" id="eCats" role="group" aria-label="Category"></div>
+  <input class="fld" id="eNote" type="text" placeholder="Note (optional)" maxlength="60" aria-label="Note">
+  <div class="row">
+   <input class="fld" id="eDate" type="date" aria-label="Date">
+   <input class="fld" id="eTime" type="time" aria-label="Time">
+  </div>
+  <div class="err" id="eErr" role="status"></div>
+  <div class="btns"><button type="button" id="eCancel">Cancel</button><button class="p" type="submit">Save changes</button></div>
+  <button type="button" class="delb" id="eDel">Delete this entry</button>
+ </form>
+</div>
+
+<script>
+{
+const CATS={
+ expense:[
+  {id:'food',n:'Food',c:'#7cc0ff'},
+  {id:'transport',n:'Transport',c:'#6ec1ff'},
+  {id:'bills',n:'Bills',c:'#ff8a5c'},
+  {id:'shopping',n:'Shopping',c:'#c9a0ff'},
+  {id:'mobile',n:'Mobile',c:'#7be0a8'},
+  {id:'health',n:'Health',c:'#ff7a9c'},
+  {id:'family',n:'Family',c:'#f5c26b'},
+  {id:'other',n:'Other',c:'#b8c4d0'}],
+ income:[
+  {id:'salary',n:'Salary',c:'#8fd6a8'},
+  {id:'business',n:'Business',c:'#9ad0ff'},
+  {id:'freelance',n:'Freelance',c:'#c9b3ff'},
+  {id:'gift',n:'Gift',c:'#f5c26b'},
+  {id:'iother',n:'Other',c:'#b8c4d0'}]};
+const typeOf=x=>x.type==='income'?'income':'expense';
+const catOf=(t,id)=>CATS[t].find(c=>c.id===id)||CATS[t][CATS[t].length-1];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-PK');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const today=()=>ymd(new Date());
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const timeOf=x=>x.time||(x.at?hm(new Date(x.at)):'00:00');
+const sortKey=x=>x.date+'T'+timeOf(x);
+const t12=s=>{const[h,m]=s.split(':').map(Number);return (h%12||12)+':'+pad(m)+(h<12?' am':' pm')};
+const LK='kharcha.v1';
+
+let items={},budget=0,type='expense',cat='food',view=new Date(),col=null,lastDel=null,tt,editId=null,eCat=null;
+view.setDate(1);
+
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LK)||'{}');items=s.items||{};budget=s.budget||0}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({items,budget}))}catch(e){}}
+
+const chips=(t,sel)=>CATS[t].map(c=>`<button type="button" data-c="${c.id}" aria-pressed="${c.id===sel}"><span class="dot" style="background:${c.c}"></span>${c.n}</button>`).join('');
+function renderForm(){
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===type));
+ $('cats').innerHTML=chips(type,cat);
+ $('saveBtn').textContent=type==='income'?'Save income':'Save expense';
+}
+
+function entryRow(x){
+ const t=typeOf(x),c=catOf(t,x.cat);
+ return `<div class="it"><div class="ic" style="background:${c.c}">${c.n[0]}</div><div class="tx"><b>${esc(x.note||c.n)}</b><span>${t12(timeOf(x))}${x.note?' · '+c.n:''}</span></div><div class="am ${t==='income'?'pos':''}">${t==='income'?'+':''}Rs ${fmt(x.amount)}</div><button class="ed" data-ed="${esc(x.id)}" aria-label="Edit or delete">Edit</button></div>`;
+}
+function byDay(arr,emptyMsg){
+ if(!arr.length)return `<div class="empty">${emptyMsg}</div>`;
+ const g={};arr.forEach(x=>(g[x.date]=g[x.date]||[]).push(x));
+ return Object.entries(g).map(([d,a])=>{
+  const lab=d===today()?'Today':parseD(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  return `<div class="day"><div class="dh"><span>${lab}</span><span>Rs ${fmt(a.reduce((s,x)=>s+x.amount,0))}</span></div>${a.map(entryRow).join('')}</div>`}).join('');
+}
+
+function render(){
+ const key=view.getFullYear()+'-'+pad(view.getMonth()+1);
+ $('monLabel').textContent=view.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+ const all=Object.values(items).filter(x=>x&&x.date&&x.amount>0);
+ const mon=all.filter(x=>x.date.startsWith(key)).sort((a,b)=>sortKey(b).localeCompare(sortKey(a))||(b.at||0)-(a.at||0));
+ const exp=mon.filter(x=>typeOf(x)==='expense'),inc=mon.filter(x=>typeOf(x)==='income');
+ const tot=exp.reduce((s,x)=>s+x.amount,0),itot=inc.reduce((s,x)=>s+x.amount,0),bal=itot-tot;
+ $('total').innerHTML='<small>Rs</small>'+fmt(tot);
+ const isNow=key===today().slice(0,7);
+ $('totalSub').textContent=isNow?'spent this month':'spent in '+view.toLocaleDateString('en-GB',{month:'long'});
+ $('sInc').textContent=fmt(itot);
+ const sb=$('sBal');sb.textContent=(bal<0?'−':'')+fmt(Math.abs(bal));sb.className=bal<0?'neg':bal>0?'pos':'';
+ $('sToday').textContent=fmt(all.filter(x=>typeOf(x)==='expense'&&x.date===today()).reduce((s,x)=>s+x.amount,0));
+ const bar=$('bar');
+ if(budget>0){
+  const p=tot/budget*100;
+  $('barFill').style.width=Math.min(p,100)+'%';
+  bar.classList.toggle('over',p>100);
+  $('budgetText').textContent=p>100?`Rs ${fmt(tot-budget)} over the Rs ${fmt(budget)} budget`:`Rs ${fmt(budget-tot)} left of Rs ${fmt(budget)} budget`;
+  $('editBudget').textContent='Change';
+ }else{$('barFill').style.width='0';bar.classList.remove('over');$('budgetText').textContent='No monthly budget set';$('editBudget').textContent='Set budget'}
+
+ const by={};exp.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amount);
+ const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=rows[0]?rows[0][1]:1;
+ $('brk').innerHTML=rows.length?rows.map(([k,v])=>{const c=catOf('expense',k);return `<div class="bk"><span>${c.n}</span><div class="t"><i style="width:${v/mx*100}%;background:${c.c}"></i></div><b>${fmt(v)}</b></div>`}).join(''):'<div class="empty">Nothing spent this month yet.</div>';
+
+ $('incTot').textContent='Rs '+fmt(itot);
+ $('expTot').textContent='Rs '+fmt(tot);
+ $('incList').innerHTML=byDay(inc,'No income recorded this month. Switch the form above to Income to add your earnings.');
+ $('list').innerHTML=byDay(exp,'Your expenses for this month will show here.');
+}
+
+function toast(msg,undo){
+ $('toastMsg').textContent=msg;$('undo').style.display=undo?'':'none';
+ $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?5000:2200);
+}
+
+function put(x){items[x.id]=x;if(!col)x.pending=true;saveLocal();render();if(col){const y={...x};delete y.pending;col.doc(x.id).set(y).catch(()=>{x.pending=true;saveLocal()})}}
+function del(id){delete items[id];saveLocal();render();if(col)col.doc(id).delete().catch(()=>{})}
+function setBudget(v){budget=v;saveLocal();render();if(col)col.doc('_budget').set({budget:v}).catch(()=>{})}
+function showMonthOf(d){const pd=parseD(d);if(pd.getMonth()!==view.getMonth()||pd.getFullYear()!==view.getFullYear()){view=new Date(pd.getFullYear(),pd.getMonth(),1);render()}}
+const amt=v=>parseFloat(String(v).replace(/[, ]/g,''));
+function removeEntry(id){const x=items[id];if(!x)return;lastDel={...x};del(id);toast('Entry deleted',true)}
+
+renderForm();
+const now=new Date();$('date').value=ymd(now);$('time').value=hm(now);
+loadLocal();render();
+
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;type=b.dataset.t;cat=CATS[type][0].id;renderForm()});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;renderForm()}});
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const a=amt($('amount').value);
+ if(!(a>0)){$('err').textContent='Enter an amount above zero.';$('amount').focus();return}
+ if(a>1e9){$('err').textContent='That amount looks too big.';return}
+ $('err').textContent='';
+ const n=new Date(),d=$('date').value||ymd(n),tm=$('time').value||hm(n);
+ const x={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,amount:Math.round(a*100)/100,cat,note:$('note').value.trim().slice(0,60),date:d,time:tm,at:Date.now()};
+ put(x);
+ const m=new Date();$('amount').value='';$('note').value='';$('date').value=ymd(m);$('time').value=hm(m);
+ showMonthOf(d);
+ toast(`Saved ${type==='income'?'income':'expense'} of Rs ${fmt(x.amount)}`);
+ $('amount').blur();
+});
+
+function openEdit(id){
+ const x=items[id];if(!x)return;editId=id;eCat=x.cat;
+ const t=typeOf(x);
+ $('eTitle').textContent=t==='income'?'Edit income':'Edit expense';
+ $('eAmount').value=x.amount;$('eNote').value=x.note||'';$('eDate').value=x.date;$('eTime').value=timeOf(x);$('eErr').textContent='';
+ $('eCats').innerHTML=chips(t,eCat);
+ $('emodal').classList.add('on');
+}
+const closeEdit=()=>{$('emodal').classList.remove('on');editId=null};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)openEdit(b.dataset.ed)});
+$('eCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!editId)return;eCat=b.dataset.c;$('eCats').innerHTML=chips(typeOf(items[editId]),eCat)});
+$('eform').addEventListener('submit',e=>{
+ e.preventDefault();const x=items[editId];if(!x)return closeEdit();
+ const a=amt($('eAmount').value);
+ if(!(a>0)){$('eErr').textContent='Enter an amount above zero.';return}
+ const y={...x,amount:Math.round(a*100)/100,cat:eCat,note:$('eNote').value.trim().slice(0,60),date:$('eDate').value||x.date,time:$('eTime').value||timeOf(x)};
+ delete y.pending;put(y);closeEdit();showMonthOf(y.date);toast('Entry updated');
+});
+$('eCancel').addEventListener('click',closeEdit);
+$('eDel').addEventListener('click',()=>{const id=editId;closeEdit();removeEntry(id)});
+$('emodal').addEventListener('click',e=>{if(e.target.id==='emodal')closeEdit()});
+
+$('undo').addEventListener('click',()=>{if(lastDel){const x=lastDel;lastDel=null;delete x.pending;put(x);toast('Entry restored')}});
+$('prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
+$('next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
+$('editBudget').addEventListener('click',()=>{$('budgetIn').value=budget||'';$('modal').classList.add('on');setTimeout(()=>$('budgetIn').focus(),50)});
+$('bCancel').addEventListener('click',()=>$('modal').classList.remove('on'));
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
+$('bform').addEventListener('submit',e=>{e.preventDefault();const v=amt($('budgetIn').value)||0;setBudget(v>0?Math.round(v):0);$('modal').classList.remove('on')});
+
+/* Cloud save: private to each signed-in person */
+(async()=>{
+ try{
+  const[d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+  if(!d||!u)return;
+  const id=await u.id();if(!id)return;
+  const c=d.collection('data/users/'+id);
+  let first=true;
+  c.onSnapshot(snap=>{
+   if(snap.metadata&&snap.metadata.fromCache&&first)return;
+   const remote={};let rb=null;
+   snap.docs.forEach(s=>{const v=s.data();if(s.id==='_budget')rb=v.budget||0;else if(v&&v.id)remote[v.id]={...v}});
+   if(first){
+    first=false;col=c;
+    Object.values(items).forEach(x=>{if(x.pending&&!remote[x.id]){const y={...x};delete y.pending;remote[x.id]=y;c.doc(x.id).set(y).catch(()=>{})}});
+    if(rb===null&&budget>0){c.doc('_budget').set({budget}).catch(()=>{});rb=budget}
+   }
+   items=remote;if(rb!==null)budget=rb;saveLocal();render();
+  },()=>{});
+ }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
